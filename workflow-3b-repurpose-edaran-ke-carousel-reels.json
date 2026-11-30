@@ -1,0 +1,595 @@
+{
+  "name": "UBSI - 3B Repurpose Edaran & Berita ke Carousel IG + Script Video",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Repurpose Materi Kampus UBSI",
+        "formDescription": "Upload edaran PDF, tempel link berita, atau tulis pengumuman untuk diubah otomatis menjadi Carousel Instagram dan Script Video Reels/TikTok.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Judul / Topik",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "Contoh: Jadwal Herregistrasi & Beasiswa Prestasi Semester Genap"
+            },
+            {
+              "fieldLabel": "Sumber Link Berita (Opsional)",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "https://news.bsi.ac.id/..."
+            },
+            {
+              "fieldLabel": "Upload PDF Edaran (Opsional)",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Atau Paste Teks Pengumuman (Opsional)",
+              "fieldType": "textarea",
+              "requiredField": false,
+              "placeholder": "Tempel isi pengumuman/edaran di sini jika tidak upload PDF atau link..."
+            },
+            {
+              "fieldLabel": "Target Audiens",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Calon Mahasiswa (PMB)"
+                  },
+                  {
+                    "option": "Mahasiswa Aktif"
+                  },
+                  {
+                    "option": "Orang Tua & Umum"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3b-form-trigger",
+      "name": "Form Input Kepala Kampus",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        340
+      ],
+      "webhookId": "ubsi-repurpose-konten"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-nama-kampus",
+              "name": "nama_kampus",
+              "value": "UBSI Kampus [ISI NAMA KAMPUS]",
+              "type": "string"
+            },
+            {
+              "id": "cfg-kota",
+              "name": "kota",
+              "value": "[ISI KOTA/KABUPATEN]",
+              "type": "string"
+            },
+            {
+              "id": "cfg-prodi",
+              "name": "prodi_unggulan",
+              "value": "Sistem Informasi, Teknologi Informasi, Manajemen, Akuntansi, Ilmu Komunikasi",
+              "type": "string"
+            },
+            {
+              "id": "cfg-wa-pmb",
+              "name": "wa_pmb",
+              "value": "0812-XXXX-XXXX",
+              "type": "string"
+            },
+            {
+              "id": "cfg-link-pmb",
+              "name": "link_pmb",
+              "value": "https://pmbubsi.id",
+              "type": "string"
+            },
+            {
+              "id": "cfg-hashtag",
+              "name": "hashtag_kampus",
+              "value": "#UBSI #KuliahBSIAja #UBSIKampusLokal",
+              "type": "string"
+            },
+            {
+              "id": "cfg-tone",
+              "name": "tone_of_voice",
+              "value": "Ramah, informatif, energik untuk Gen-Z & calon mahasiswa, tetap profesional dan terpercaya untuk orang tua",
+              "type": "string"
+            },
+            {
+              "id": "cfg-telegram",
+              "name": "telegram_chat_id",
+              "value": "[ISI CHAT ID TELEGRAM KEPALA KAMPUS]",
+              "type": "string"
+            },
+            {
+              "id": "cfg-gh-owner",
+              "name": "github_owner",
+              "value": "[ISI USERNAME GITHUB KAMPUS]",
+              "type": "string"
+            },
+            {
+              "id": "cfg-gh-repo",
+              "name": "github_repo",
+              "value": "ubsi-video-renderer",
+              "type": "string"
+            },
+            {
+              "id": "cfg-gh-token",
+              "name": "github_token",
+              "value": "[ISI FINE-GRAINED GITHUB TOKEN]",
+              "type": "string"
+            },
+            {
+              "id": "cfg-voice-gender",
+              "name": "voice_gender",
+              "value": "wanita",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b-config-kampus",
+      "name": "Config Kampus",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-pdf",
+              "leftValue": "={{ Object.keys($binary || {}).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3b-if-pdf",
+      "name": "Cek Upload PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary || {})[0] || 'data' }}",
+        "options": {}
+      },
+      "id": "3b-extract-pdf",
+      "name": "Ekstrak Teks PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-link",
+              "leftValue": "={{ String($('Form Input Kepala Kampus').first().json['Sumber Link Berita (Opsional)'] || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3b-if-link",
+      "name": "Cek Ada Link Berita?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ String($('Form Input Kepala Kampus').first().json['Sumber Link Berita (Opsional)'] || '').trim() }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3b-http-berita",
+      "name": "Ambil Halaman Berita",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "page_text",
+              "cssSelector": "body",
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b-extract-html",
+      "name": "Ekstrak Teks HTML",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1340,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $('Form Input Kepala Kampus').first().json;\nconst config = $('Config Kampus').first().json;\nconst current = $input.first().json || {};\n\nconst judul = String(form['Judul / Topik'] || '').trim();\nconst linkBerita = String(form['Sumber Link Berita (Opsional)'] || '').trim();\nconst pastedText = String(form['Atau Paste Teks Pengumuman (Opsional)'] || '').trim();\nconst targetAudiens = String(form['Target Audiens'] || 'Mahasiswa Aktif').trim();\n\nconst pdfText = String(current.text || '').trim();\nconst htmlText = String(current.page_text || '').trim();\n\nlet sumberJenis = 'Teks Manual';\nlet teksUtama = pastedText;\n\nif (pdfText.length > 0) {\n  sumberJenis = 'PDF Edaran';\n  teksUtama = pastedText ? `${pdfText}\\n\\nCatatan Tambahan:\\n${pastedText}` : pdfText;\n} else if (htmlText.length > 0) {\n  sumberJenis = `Link Berita (${linkBerita})`;\n  teksUtama = pastedText ? `${htmlText}\\n\\nCatatan Tambahan:\\n${pastedText}` : htmlText;\n}\n\nconst normalized = teksUtama.replace(/\\s+/g, ' ').trim();\nif (!normalized) {\n  throw new Error('Tidak ada materi sumber yang dapat diproses. Mohon isi link berita, upload PDF, atau paste teks pengumuman.');\n}\n\nconst clipped = normalized.slice(0, 8000);\n\nreturn [\n  {\n    json: {\n      ...config,\n      judul_topik: judul,\n      sumber_jenis: sumberJenis,\n      sumber_link: linkBerita,\n      target_audiens: targetAudiens,\n      teks_sumber: clipped\n    }\n  }\n];"
+      },
+      "id": "3b-prepare-text",
+      "name": "Siapkan Teks Sumber",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ubah materi sumber berikut menjadi paket konten media sosial siap produksi untuk {{ $json.nama_kampus }} ({{ $json.kota }}).\n\nDATA KAMPUS:\n- Nama Kampus: {{ $json.nama_kampus }}\n- Kota: {{ $json.kota }}\n- Prodi Unggulan: {{ $json.prodi_unggulan }}\n- Tone of Voice: {{ $json.tone_of_voice }}\n- WA PMB: {{ $json.wa_pmb }}\n- Link PMB: {{ $json.link_pmb }}\n- Hashtag Wajib: {{ $json.hashtag_kampus }}\n\nMATERI SUMBER:\n- Judul / Topik: {{ $json.judul_topik }}\n- Target Audiens: {{ $json.target_audiens }}\n- Jenis Sumber: {{ $json.sumber_jenis }}\n- Isi Materi:\n{{ $json.teks_sumber }}\n\nINSTRUKSI PENGERJAAN:\n1. Buat Carousel Instagram terdiri dari 6 sampai 7 slide:\n   - Slide 1: Hook kuat yang bikin audiens berhenti scrolling (maksimal 10 kata untuk headline).\n   - Slide 2 sampai 5/6: Pecah poin penting secara ringkas, mudah dibaca, tidak penuh teks (maksimal 2-3 kalimat pendek per slide).\n   - Slide Terakhir: Call to Action (CTA) yang sesuai target audiens.\n2. Buat 1 caption Instagram lengkap dengan pembuka menarik, ringkasan informasi, CTA, dan hashtag wajib kampus.\n3. Buat 1 script video Reels/TikTok berdurasi 35-55 detik dan pecah menjadi 5 atau 6 scene terstruktur di `video_scenes` untuk dirender otomatis oleh Remotion bergaya Dark Tech Mascot Explainer:\n   - Scene 1 wajib archetype `hook` (`mascot_pose`: `wave`, boleh beri `badge_text` singkat maks 3 kata seperti `JANGAN TERLEWAT`).\n   - Scene 2-4 gunakan variasi archetype (`pipeline`, `step_flow`, `code_terminal`, `waveform`) sesuai isi materi (`mascot_pose`: `point` atau `think`).\n   - Scene 5 (atau sebelum terakhir) gunakan `checklist_cta` (`mascot_pose`: `thumbsup`, isi `cta_button` misal `DAFTAR SEKARANG`).\n   - Scene Terakhir wajib `follow_outro` (`mascot_pose`: `happy` atau `wave`, `spoken_text` mengajak follow & hubungi WA/link PMB).\n   - `headline_white` dan `headline_accent` masing-masing maksimal 2-3 kata HURUF BESAR.\n   - `spoken_text` tiap scene harus mengalir alami saat dibacakan narator (1-2 kalimat per scene).\n   - `items` berisi 3-4 poin singkat (maks 5 kata per item) untuk visual diagram di layar.\n   - `icon`: 1 nama ikon Iconify (`prefix:name`) yang mewakili tema utama scene tersebut (contoh: `lucide:graduation-cap`, `lucide:calendar-clock`, `lucide:laptop`, `lucide:briefcase`, `lucide:wallet`, `lucide:award`, `lucide:megaphone`, `lucide:cpu`, `logos:whatsapp-icon`, `skill-icons:instagram`).\n   - `item_icons`: array berisi tepat sebanyak `items`, masing-masing nama ikon Iconify yang paling cocok dengan kalimat item tersebut.\n4. Jangan mengarang tanggal, nominal biaya, atau syarat yang tidak ada di materi sumber.\n\nFORMAT OUTPUT WAJIB:\nKembalikan HANYA JSON objek murni yang valid tanpa teks tambahan dan tanpa blok markdown, dengan struktur persis berikut:\n{\n  \"ringkasan_materi\": \"Ringkasan 2 kalimat dari sumber\",\n  \"carousel_slides\": [\n    {\n      \"slide\": 1,\n      \"judul_slide\": \"Headline singkat di gambar\",\n      \"isi_slide\": \"Teks pendukung singkat di slide\",\n      \"saran_desain\": \"Arahan visual/ikon/foto untuk slide ini\"\n    }\n  ],\n  \"caption_ig\": \"Caption Instagram lengkap siap upload termasuk hashtag\",\n  \"script_reels\": {\n    \"durasi_estimasi\": \"35-55 detik\",\n    \"hook_3_detik\": \"Teks layar & ucapan pembuka 3 detik pertama\",\n    \"voiceover\": \"Gabungan naskah lengkap seluruh scene yang dibacakan talent\",\n    \"shot_list\": [\n      \"Adegan 1: ...\",\n      \"Adegan 2: ...\"\n    ],\n    \"cta_penutup\": \"Kalimat ajakan penutup video\"\n  },\n  \"video_scenes\": [\n    {\n      \"category\": \"INFO KAMPUS\",\n      \"headline_white\": \"KERJA SAMBIL\",\n      \"headline_accent\": \"KULIAH BISA?\",\n      \"archetype\": \"hook\",\n      \"mascot_pose\": \"wave\",\n      \"spoken_text\": \"Kalimat narasi natural untuk scene ini\",\n      \"items\": [\"Poin visual 1\", \"Poin visual 2\", \"Poin visual 3\"],\n      \"icon\": \"lucide:graduation-cap\",\n      \"item_icons\": [\"lucide:briefcase\", \"lucide:calendar-clock\", \"lucide:laptop\"],\n      \"badge_text\": \"JANGAN TERLEWAT\",\n      \"cta_button\": \"\"\n    }\n  ]\n}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Anda adalah Content Strategist & Scriptwriter media sosial kampus UBSI. Output Anda harus selalu berupa satu objek JSON murni yang valid tanpa markdown fence."
+            }
+          ]
+        }
+      },
+      "id": "3b-ai-repurpose",
+      "name": "AI Repurpose ke Carousel & Reels",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1820,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "id": "3b-model-ai",
+      "name": "Model AI (Google Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $('Siapkan Teks Sumber').first().json;\nconst rawItem = $input.first().json;\nconst rawText = String(rawItem.text || rawItem.response || rawItem.output || '').trim();\n\nconst cleanJson = rawText\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/```$/i, '')\n  .trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleanJson);\n} catch (err) {\n  const match = cleanJson.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    parsed = JSON.parse(match[0]);\n  } else {\n    throw new Error('Output AI bukan JSON objek yang valid: ' + rawText.slice(0, 300));\n  }\n}\n\nconst slides = Array.isArray(parsed.carousel_slides) ? parsed.carousel_slides : [];\nconst reels = parsed.script_reels || {};\nconst shotList = Array.isArray(reels.shot_list) ? reels.shot_list : [];\nconst rawScenes = Array.isArray(parsed.video_scenes) ? parsed.video_scenes : [];\n\nconst slidesText = slides\n  .map((s) => `Slide ${s.slide}: ${s.judul_slide}\\n- Teks: ${s.isi_slide}\\n- Desain: ${s.saran_desain}`)\n  .join('\\n\\n');\n\nconst reelsText = [\n  `Durasi: ${reels.durasi_estimasi || '35-55 detik'}`,\n  `Hook 3 Detik: ${reels.hook_3_detik || ''}`,\n  `Voiceover: ${reels.voiceover || ''}`,\n  `Shot List:\\n${shotList.map((item, idx) => `${idx + 1}. ${item}`).join('\\n')}`,\n  `CTA Penutup: ${reels.cta_penutup || ''}`\n].join('\\n\\n');\n\nconst escapeHtml = (str) => String(str || '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;');\n\nconst tgLines = [\n  `🎬 <b>HASIL REPURPOSE KONTEN</b>`,\n  `🏫 <b>${escapeHtml(meta.nama_kampus)}</b>`,\n  `📌 Topik: ${escapeHtml(meta.judul_topik)}`,\n  `🎯 Audiens: ${escapeHtml(meta.target_audiens)}`,\n  `📄 Sumber: ${escapeHtml(meta.sumber_jenis)}`,\n  ``,\n  `<b>📑 CAROUSEL IG (${slides.length} Slide)</b>`,\n  ...slides.map((s) => `• <b>Slide ${s.slide}:</b> ${escapeHtml(s.judul_slide)} — ${escapeHtml(s.isi_slide)}`),\n  ``,\n  `<b>🎥 SCRIPT REELS / TIKTOK (${rawScenes.length || slides.length} Scene)</b>`,\n  `<b>Hook:</b> ${escapeHtml(reels.hook_3_detik || '')}`,\n  `<b>Voiceover:</b> ${escapeHtml(String(reels.voiceover || '').slice(0, 500))}`,\n  ``,\n  `<b>📝 CAPTION IG</b>`,\n  `${escapeHtml(String(parsed.caption_ig || '').slice(0, 700))}`,\n  ``,\n  `⏳ Video Reels sedang dirender otomatis via GitHub Actions (±2 menit) dan akan dikirim ke Telegram ini jika sudah selesai.`\n];\n\nlet tgMessage = tgLines.join('\\n');\nif (tgMessage.length > 3900) {\n  tgMessage = tgMessage.slice(0, 3850) + '\\n\\n... (teks dipotong karena batas panjang Telegram)';\n}\n\nconst rawVoiceover = String(reels.voiceover || '').trim();\nconst ctaPenutup = String(reels.cta_penutup || '').trim();\nconst fullVoiceover = ctaPenutup && !rawVoiceover.toLowerCase().includes(ctaPenutup.toLowerCase())\n  ? `${rawVoiceover.replace(/\\.+$/, '')}. ${ctaPenutup}`\n  : rawVoiceover;\n\nconst videoScenes = rawScenes.map((sc) => ({\n  category: String(sc.category || 'INFO KAMPUS'),\n  headline_white: String(sc.headline_white || 'INFORMASI'),\n  headline_accent: String(sc.headline_accent || 'KAMPUS UBSI'),\n  archetype: String(sc.archetype || 'pipeline'),\n  mascot_pose: String(sc.mascot_pose || 'point'),\n  spoken_text: String(sc.spoken_text || ''),\n  items: Array.isArray(sc.items) ? sc.items.map((x) => String(x)) : [],\n  icon: String(sc.icon || ''),\n  item_icons: Array.isArray(sc.item_icons) ? sc.item_icons.map((x) => String(x)) : [],\n  badge_text: String(sc.badge_text || ''),\n  cta_button: String(sc.cta_button || '')\n}));\n\nconst githubPayload = videoScenes.length > 0\n  ? {\n      nama_kampus: String(meta.nama_kampus || 'UBSI Kampus'),\n      kota: String(meta.kota || ''),\n      judul_topik: String(meta.judul_topik || ''),\n      wa_pmb: String(meta.wa_pmb || '-'),\n      link_pmb: String(meta.link_pmb || 'https://pmbubsi.id'),\n      ig_handle: String(meta.ig_handle || '@kuliahbsiaja'),\n      telegram_chat_id: String(meta.telegram_chat_id || ''),\n      voice_gender: String(meta.voice_gender || 'wanita'),\n      scenes: videoScenes\n    }\n  : {\n      nama_kampus: String(meta.nama_kampus || 'UBSI Kampus'),\n      kota: String(meta.kota || ''),\n      judul_topik: String(meta.judul_topik || ''),\n      wa_pmb: String(meta.wa_pmb || '-'),\n      link_pmb: String(meta.link_pmb || 'https://pmbubsi.id'),\n      telegram_chat_id: String(meta.telegram_chat_id || ''),\n      voice_gender: String(meta.voice_gender || 'wanita'),\n      voiceover: fullVoiceover,\n      slides: slides.map((s, idx) => ({\n        slide: s.slide || idx + 1,\n        judul_slide: String(s.judul_slide || ''),\n        isi_slide: String(s.isi_slide || '')\n      }))\n    };\n\nreturn [\n  {\n    json: {\n      dibuat_pada: new Date().toISOString(),\n      kampus: meta.nama_kampus,\n      kota: meta.kota,\n      judul_topik: meta.judul_topik,\n      target_audiens: meta.target_audiens,\n      sumber_jenis: meta.sumber_jenis,\n      ringkasan_materi: parsed.ringkasan_materi || '',\n      carousel_slides_text: slidesText,\n      caption_ig: parsed.caption_ig || '',\n      script_reels_text: reelsText,\n      status: 'Draft - Menunggu Review',\n      telegram_message: tgMessage,\n      github_payload: githubPayload\n    }\n  }\n];"
+      },
+      "id": "3b-format-output",
+      "name": "Format Hasil Konten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Config Kampus').first().json.telegram_chat_id }}",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "3b-send-telegram",
+      "name": "Kirim Hasil ke Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2360,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gh-ready",
+              "leftValue": "={{ Boolean(String($('Config Kampus').first().json.github_owner || '').trim() && !String($('Config Kampus').first().json.github_owner || '').trim().startsWith('[ISI') && String($('Config Kampus').first().json.github_token || '').trim() && !String($('Config Kampus').first().json.github_token || '').trim().startsWith('[ISI')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3b-if-github",
+      "name": "Cek GitHub Siap?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2360,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config Kampus').first().json.github_owner.trim() + '/' + $('Config Kampus').first().json.github_repo.trim() + '/dispatches' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Config Kampus').first().json.github_token.trim() }}"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event_type: 'render-video', client_payload: $json.github_payload }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3b-trigger-github",
+      "name": "Trigger Render Video (GitHub Actions)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        540
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Form Input Kepala Kampus": {
+      "main": [
+        [
+          {
+            "node": "Config Kampus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config Kampus": {
+      "main": [
+        [
+          {
+            "node": "Cek Upload PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Upload PDF?": {
+      "main": [
+        [
+          {
+            "node": "Ekstrak Teks PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cek Ada Link Berita?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ekstrak Teks PDF": {
+      "main": [
+        [
+          {
+            "node": "Siapkan Teks Sumber",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Ada Link Berita?": {
+      "main": [
+        [
+          {
+            "node": "Ambil Halaman Berita",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Siapkan Teks Sumber",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Halaman Berita": {
+      "main": [
+        [
+          {
+            "node": "Ekstrak Teks HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ekstrak Teks HTML": {
+      "main": [
+        [
+          {
+            "node": "Siapkan Teks Sumber",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan Teks Sumber": {
+      "main": [
+        [
+          {
+            "node": "AI Repurpose ke Carousel & Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model AI (Google Gemini)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Repurpose ke Carousel & Reels",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Repurpose ke Carousel & Reels": {
+      "main": [
+        [
+          {
+            "node": "Format Hasil Konten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Hasil Konten": {
+      "main": [
+        [
+          {
+            "node": "Kirim Hasil ke Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cek GitHub Siap?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek GitHub Siap?": {
+      "main": [
+        [
+          {
+            "node": "Trigger Render Video (GitHub Actions)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,196 @@
+name: Render Video Reels UBSI (Remotion + Edge-TTS)
+
+on:
+  repository_dispatch:
+    types: [render-video]
+  workflow_dispatch:
+    inputs:
+      judul_topik:
+        description: "Judul Topik (untuk tes manual)"
+        required: false
+        default: "Kelas Karyawan UBSI"
+      voiceover:
+        description: "Teks Voiceover Hook (untuk tes manual)"
+        required: false
+        default: "Sibuk kerja tapi tetap ingin punya gelar sarjana? Di UBSI ada solusi kuliah fleksibel!"
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Edge-TTS & Mutagen
+        run: pip install --no-cache-dir edge-tts mutagen
+
+      - name: Install dependencies Remotion
+        run: npm install
+
+      - name: Siapkan payload.json secara aman
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CLIENT_PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+          MANUAL_JUDUL: ${{ github.event.inputs.judul_topik }}
+          MANUAL_VOICEOVER: ${{ github.event.inputs.voiceover }}
+          SECRET_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - << 'EOF'
+          import json, os
+
+          event_name = os.environ.get("EVENT_NAME", "")
+          raw_client = os.environ.get("CLIENT_PAYLOAD_JSON", "").strip()
+
+          if event_name == "repository_dispatch" and raw_client and raw_client != "null":
+              payload = json.loads(raw_client)
+          else:
+              manual_judul = os.environ.get("MANUAL_JUDUL") or "Kelas Karyawan UBSI"
+              manual_vo = os.environ.get("MANUAL_VOICEOVER") or "Sibuk kerja tapi tetap ingin punya gelar sarjana?"
+              payload = {
+                  "nama_kampus": "UBSI Kampus Dewi Sartika B",
+                  "kota": "Jakarta Timur",
+                  "judul_topik": manual_judul,
+                  "wa_pmb": "0812-8275-0318",
+                  "link_pmb": "https://pmbubsi.id",
+                  "ig_handle": "@kuliahbsiaja",
+                  "telegram_chat_id": os.environ.get("SECRET_CHAT_ID", ""),
+                  "voice_gender": "wanita",
+                  "scenes": [
+                      {
+                          "category": "INFO KULIAH",
+                          "headline_white": "KERJA SAMBIL",
+                          "headline_accent": "KULIAH BISA?",
+                          "archetype": "hook",
+                          "mascot_pose": "wave",
+                          "spoken_text": manual_vo,
+                          "items": [manual_judul, "Fleksibel", "Blended Learning"],
+                          "icon": "lucide:graduation-cap",
+                          "item_icons": ["lucide:graduation-cap", "lucide:calendar-clock", "lucide:laptop"],
+                          "badge_text": "JANGAN SALAH PILIH"
+                      },
+                      {
+                          "category": "KEUNGGULAN",
+                          "headline_white": "KENAPA PILIH",
+                          "headline_accent": "KELAS KARYAWAN?",
+                          "archetype": "pipeline",
+                          "mascot_pose": "point",
+                          "spoken_text": "Cukup tiga langkah mudah untuk kuliah sambil tetap fokus berkarier.",
+                          "items": [
+                              "Jadwal Jumat Sore & Sabtu",
+                              "Sistem Blended Learning",
+                              "Terakreditasi Unggul"
+                          ],
+                          "icon": "lucide:layers",
+                          "item_icons": ["lucide:calendar-clock", "lucide:laptop", "lucide:award"]
+                      },
+                      {
+                          "category": "CARA BELAJAR",
+                          "headline_white": "ALUR KULIAH",
+                          "headline_accent": "BLENDED LEARNING",
+                          "archetype": "step_flow",
+                          "mascot_pose": "think",
+                          "spoken_text": "Kombinasi kuliah tatap muka di kampus dan kelas online membuat waktumu lebih efisien.",
+                          "items": ["Tatap Muka", "Kelas Online", "Fleksibel", "Ijazah Resmi", "Biaya Cicil"],
+                          "icon": "lucide:cpu",
+                          "item_icons": ["lucide:building-2", "lucide:laptop", "lucide:zap", "lucide:award", "lucide:wallet"],
+                          "badge_text": "BLENDED LEARNING"
+                      },
+                      {
+                          "category": "CEK SYARAT",
+                          "headline_white": "SIAP DAFTAR",
+                          "headline_accent": "SEKARANG?",
+                          "archetype": "checklist_cta",
+                          "mascot_pose": "thumbsup",
+                          "spoken_text": "Pastikan semua keunggulan ini sesuai kebutuhanmu, lalu klik daftar sekarang.",
+                          "items": [
+                              "Lulusan SMA/SMK atau Transfer D3",
+                              "Waktu kerja tetap aman",
+                              "Biaya kuliah bisa dicicil",
+                              "Konsultasi gratis via WhatsApp"
+                          ],
+                          "icon": "lucide:clipboard-check",
+                          "item_icons": ["lucide:graduation-cap", "lucide:briefcase", "lucide:wallet", "logos:whatsapp-icon"],
+                          "cta_button": "DAFTAR SEKARANG"
+                      },
+                      {
+                          "category": "PENUTUP",
+                          "headline_white": "HUBUNGI",
+                          "headline_accent": "ADMIN PMB",
+                          "archetype": "follow_outro",
+                          "mascot_pose": "wave",
+                          "spoken_text": "Follow akun ini dan hubungi admin P M B kampus sekarang juga!",
+                          "items": ["Info PMB Resmi"],
+                          "icon": "lucide:graduation-cap",
+                          "item_icons": ["logos:whatsapp-icon"],
+                          "cta_button": "Ikuti & Simpan"
+                      }
+                  ]
+              }
+
+          with open("payload.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, ensure_ascii=False, indent=2)
+          EOF
+
+      - name: Generate Voiceover, Word Timings & Audio Assets
+        run: python scripts/generate-audio.py
+
+      - name: Render Video MP4 dengan Remotion
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts UbsiReels out/video.mp4 --props=input-props.json
+
+      - name: Upload Artifact Video (Backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubsi-reels-video
+          path: out/video.mp4
+          retention-days: 7
+
+      - name: Kirim Video MP4 ke Telegram Kepala Kampus
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          FALLBACK_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - << 'EOF'
+          import json, os, subprocess, sys
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          if not token:
+              print("TELEGRAM_BOT_TOKEN belum diset di GitHub Secrets. Video tersimpan sebagai Artifact.")
+              sys.exit(0)
+
+          payload = json.loads(open("payload.json", encoding="utf-8").read())
+          chat_id = str(payload.get("telegram_chat_id") or os.environ.get("FALLBACK_CHAT_ID") or "").strip()
+          if not chat_id or chat_id.startswith("[ISI"):
+              print("telegram_chat_id kosong/belum diisi. Video tersimpan sebagai Artifact.")
+              sys.exit(0)
+
+          judul = str(payload.get("judul_topik") or "Video Reels UBSI")
+          kampus = str(payload.get("nama_kampus") or "UBSI")
+          caption = f"🎬 Video Reels Siap Review\n🏫 {kampus}\n📌 {judul}\n\n(Dirender gratis via Remotion + Edge-TTS di GitHub Actions)"[:1000]
+
+          res = subprocess.run(
+              [
+                  "curl", "-sS", "-X", "POST",
+                  f"https://api.telegram.org/bot{token}/sendVideo",
+                  "-F", f"chat_id={chat_id}",
+                  "-F", "video=@out/video.mp4",
+                  "-F", f"caption={caption}"
+              ],
+              capture_output=True,
+              text=True,
+              check=True,
+          )
+          print("Respon Telegram:", res.stdout)
+          EOF
